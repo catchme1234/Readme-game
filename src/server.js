@@ -382,7 +382,7 @@ function insights(pid, uid) {
 function publicQ(q, users) {
   return {
     id: q.id, from: q.from, to: q.to, fromName: users[q.from]?.name, text: q.text,
-    tone: q.tone, source: q.source, answer: q.answer, rating: q.rating,
+    tone: q.tone, source: q.source, answer: q.answer, rating: q.rating, mirror: Boolean(q.mirror),
     kind: q.kind || 'ask', why: q.why || null, edited: Boolean(q.edited),
     reply: q.reply || null, replyDone: Boolean(q.replyDone),
     // Ответы вдвоём скрыты, пока не ответили оба: видно только, кто уже ответил.
@@ -680,7 +680,7 @@ app.post('/api/question', (req, res) => {
   const why = String(req.body.why || '').trim().slice(0, 300) || null;
   if (unsafe(req, res, text, why)) return;
   const edited = source !== 'own' && Boolean(req.body.edited);
-  const q = S.addQuestion({ pairId: ctx.pair.id, from: req.user.id, to: ctx.partner.id, text, tone, source, kind, why, edited });
+  const q = S.addQuestion({ pairId: ctx.pair.id, from: req.user.id, to: ctx.partner.id, text, tone, source, kind, why, edited, mirror: kind === 'say' && Boolean(req.body.mirror) });
   // «Что я услышал(а)»: пересказ отмечается в разговоре, без него на «Маленький шаг» не идём.
   const talk = ctx.pair.talk;
   if (talk && kind === 'say' && req.body.mirror) {

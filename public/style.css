@@ -278,3 +278,12 @@ button.quick-more span { color: var(--ink-muted); }
 .manual-hint { border-left: 3px solid var(--love); }
 .manual-hint.inline { background: var(--surface-sunk); border-radius: var(--radius-sm); padding: 10px 12px; margin-top: 12px; }
 .peace.match { background: var(--love-soft); border-color: var(--love); }
+
+/* Правки после проверки: короткая карточка разговора, экран тона */
+.card.hero { min-height: 0; }
+.card.hero > * { max-width: none; margin-left: 0; margin-right: 0; }
+button.linkish { background: none; border: 0; color: var(--ink-muted); font-size: 14px; text-decoration: underline; padding: 10px 0 0; width: auto; min-height: 0; box-shadow: none; }
+.tonelist { display: grid; gap: 8px; }
+button.toneopt { display: grid; gap: 2px; text-align: left; background: var(--card, #fff); color: var(--ink); border: 1px solid var(--line); padding: 12px 14px; }
+button.toneopt span { font-weight: 400; font-size: 14px; color: var(--ink-muted); }
+button.toneopt.on { border-color: var(--love); background: var(--love-soft); }

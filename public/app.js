@@ -57,8 +57,8 @@ function talkBar() {
     ${stageHelp(t)}
     ${manualHint(manualKeyNow()).replace('class="card manual-hint"', 'class="manual-hint inline"')}
     ${t.hot ? '<p class="muted" style="margin:8px 0 0">Пока кому-то из вас горячо, игривые и самые глубокие вопросы спрятаны.</p>' : ''}
-    <button class="${ready || t.partnerHeard ? '' : 'ghost'}" data-summary style="margin-top:12px">Подвести итог</button>
-    ${t.paused ? '' : '<button class="ghost" data-sigopen="cool">Пауза</button><p class="muted" style="margin:4px 0 0;font-size:12px">Остыть и вернуться к разговору не раньше чем через 20 минут.</p>'}
+    ${ready || t.partnerHeard || t.stage >= 4 || t.questions >= 6 ? `<button class="${ready || t.partnerHeard ? '' : 'ghost'}" data-summary style="margin-top:12px">Подвести итог</button>` : ''}
+    ${t.paused ? '' : '<button class="linkish" data-sigopen="cool">Пауза: остыть и вернуться через 20 минут или позже</button>'}
   </div>`;
 }
 
@@ -68,7 +68,7 @@ function stageHelp(t) {
   if (t.stage === 2) return `<div class="sep"></div><p style="margin:0 0 6px"><b>Каким словом назвать, что с вами?</b> <span class="muted">Нажмите, и слово встанет в ход «Сказать».</span></p>
     <div class="chips">${config.feelWords.map((w, i) => `<button class="chip" data-feelword="${i}">${esc(w)}</button>`).join('')}</div>`;
   if (t.stage === 4) return `<div class="sep"></div><p style="margin:0"><b>Вопрос себе:</b> ${esc(config.selfQ)}</p>
-    <p class="muted" style="margin:4px 0 8px">Подумайте наедине. Если захотите, скажите об этом ${P}.</p><button class="ghost" data-selfsay>Сказать об этом</button>
+    <p class="muted" style="margin:4px 0 8px">Подумайте наедине. Если захотите, скажите об этом вслух.</p><button class="ghost" data-selfsay>Сказать об этом</button>
     ${t.mirroredMine
       ? (t.partnerMirrored ? '' : `<p class="muted" style="margin:10px 0 0">Вы пересказали, что услышали. Когда ${P} тоже перескажет, перейдёте к маленькому шагу.</p>`)
       : `<p style="margin:12px 0 6px"><b>Перед маленьким шагом каждый один раз пересказывает, что услышал(а).</b> <span class="muted">Так видно, что вас поняли верно.</span></p><button data-mirror>Что я услышал(а)</button>`}`;
@@ -114,7 +114,7 @@ function lastTalkCard() {
   const check = t.checkDue ? `
     <div class="sep"></div><b>Прошло 3 дня. Получается?</b>
     <div class="rating" style="margin-top:8px"><button data-check="yes">👍 Да</button><button data-check="partly">Частично</button><button data-check="no">👎 Не очень</button></div>` : '';
-  return `<div class="card warm"><p class="muted">Итог разговора «${esc(config.topics[t.topic])}» · ${t.questions} ${plural(t.questions, 'вопрос', 'вопроса', 'вопросов')}${t.myTempStart ? ` · ваш градус ${t.myTempStart} → ${t.myTempEnd}` : ''}</p>
+  return `<div class="card warm lasttalk"><p class="muted">Итог разговора «${esc(config.topics[t.topic])}» · ${t.questions} ${plural(t.questions, 'вопрос', 'вопроса', 'вопросов')}${t.myTempStart ? ` · ваш градус ${t.myTempStart} → ${t.myTempEnd}` : ''}</p>
     ${heard}
     ${t.step ? `<p style="margin:10px 0 0"><b>Наш маленький шаг:</b> ${esc(t.step)}</p>` : ''}
     ${Object.entries(t.values || {}).sort(([a]) => (a === S.me.id ? -1 : 1)).map(([m, v]) => `<p style="margin:8px 0 0"><b>${m === S.me.id ? 'Вы цените' : `${esc(S.partner.name)} ценит`}:</b> ${esc(v)}</p>`).join('')}
@@ -133,7 +133,7 @@ function renderSummary() {
       <p class="muted">${t.questions} ${plural(t.questions, 'вопрос', 'вопроса', 'вопросов')} · ${esc(config.topics[t.topic])}</p></div>
     ${waiting ? `
       <div class="card"><p class="muted">Вы написали:</p><div class="msgtext">${esc(t.heardMine)}</div></div>
-      <div class="card hero"><div class="big"><img class="mark-l" src="brand/znak-round.svg" alt="" /><img class="mark-d" src="brand/znak-round-dark.svg" alt="" /></div><h1>Ждём ${esc(S.partner.name)}</h1>
+      <div class="card hero"><div class="big"><img class="mark-l" src="brand/znak-round.svg" alt="" /><img class="mark-d" src="brand/znak-round-dark.svg" alt="" /></div><h1>${esc(S.partner.name)} ещё пишет итог</h1>
         <p class="muted">Итог откроется, когда ${esc(S.partner.name)} тоже напишет, что услышал(а).</p></div>
       <button class="ghost" data-summaryclose>Вернуться к вопросам</button>` : `
     <div class="card">
@@ -144,7 +144,7 @@ function renderSummary() {
       <p class="muted">Одно конкретное действие. Через 3 дня бот спросит у вас обоих, получается ли.${t.step ? ' Можно поправить то, что предложил(а) партнёр.' : ''}</p>
       <textarea id="step" maxlength="500" style="min-height:70px" placeholder="Например: если задерживаюсь, пишу до 18:00">${esc(summary.step)}</textarea>
       <h2 style="margin-top:14px">Что я ценю в тебе</h2>
-      <p class="muted">Одна вещь, за которую вы благодарны ${esc(S.partner.name)}, даже после этого спора. Можно пропустить.</p>
+      <p class="muted">Одна вещь, за которую вы благодарны, даже после этого спора. ${esc(S.partner.name)} это прочитает. Можно пропустить.</p>
       <textarea id="value" maxlength="500" style="min-height:60px" placeholder="Я ценю, что ты…">${esc(summary.value || '')}</textarea>
       <button id="finish" style="margin-top:10px">Сохранить итог</button>
       <button class="ghost" data-summaryclose>Ещё поговорим</button>
@@ -181,7 +181,7 @@ function goTalk() { view = 'talk'; sigForm = null; }
 function waitingCards() {
   const o = S.open;
   const out = [];
-  if (S.talk && S.talk.partnerHeard && !S.talk.heardMine) out.push(`<div class="card talk"><b>${esc(S.partner.name)} подводит итог разговора</b><p class="muted" style="margin:6px 0 10px">Напишите и вы, что услышали, чтобы увидеть итог.</p><button data-gotalk>Открыть</button></div>`);
+  if (S.talk && S.talk.partnerHeard && !S.talk.heardMine) out.push(`<div class="card talk"><b>${esc(S.partner.name)} подводит итог разговора</b><p class="muted" style="margin:6px 0 10px">Напишите и вы, что услышали, чтобы увидеть итог.</p><button data-gosummary>Написать итог</button></div>`);
   if (o && o.kind === 'together' && !o.answeredBy.includes(S.me.id)) out.push(`<div class="card warm"><b>Вопрос для вас обоих</b><p class="question" style="font-size:17px;margin:8px 0">${esc(o.text)}</p><button data-gotalk>Ответить</button></div>`);
   else if (o && o.to === S.me.id && o.kind !== 'together') out.push(`<div class="card warm"><b>${o.kind === 'say' ? `${esc(S.partner.name)} хочет вам что-то сказать` : `${esc(S.partner.name)} задал(а) вам вопрос`}</b><p class="question" style="font-size:17px;margin:8px 0">${esc(o.text)}</p><button data-gotalk>${o.kind === 'say' ? 'Прочитать' : 'Ответить'}</button></div>`);
   return out.join('');
@@ -220,15 +220,19 @@ function renderHome() {
   const t = S.talk;
   const P = esc(S.partner.name);
   const talkNote = t ? `Идёт разговор: ${esc(config.topics[t.topic])}, ступень ${t.stage} из 5`
-    : S.open && S.open.from === S.me.id ? `Ждём ответа ${P}`
-    : S.pair.myTurn ? 'Задать вопрос или сказать своё, по очереди' : `Сейчас очередь ${P}`;
+    : S.open && S.open.from === S.me.id ? `${P} ещё отвечает`
+    : S.pair.myTurn ? 'Задать вопрос или сказать своё, по очереди' : `Сейчас ходит ${P}`;
   // Крупный статус сверху: что сейчас главное для пары.
   const pending = (S.signals?.pending || []).length;
   const o = S.open;
   const forMe = o && ((o.kind === 'together' && !o.answeredBy.includes(S.me.id)) || (o.to === S.me.id && o.kind !== 'together'));
-  const [title, sub, pill] = S.peace?.match ? ['Вы оба хотите<br>мириться', 'Вы оба тайно нажали кнопку мира', '<button class="pill" data-gotalk data-peaceseen>Поговорить</button>']
+  const waitsMe = t && t.partnerHeard && !t.heardMine;
+  const fresh = !t && S.lastTalk && Date.now() - S.lastTalk.endedAt < 2 * 86400000 && S.lastTalk.step;
+  const [title, sub, pill] = waitsMe ? [`${P}<br>ждёт ваш итог`, 'Итог откроется, когда напишете и вы', '<button class="pill" data-gosummary>Написать итог</button>']
+    : S.peace?.match ? ['Вы оба хотите<br>мириться', 'Вы оба тайно нажали кнопку мира', '<button class="pill" data-gotalk data-peaceseen>Поговорить</button>']
     : pending ? [`${P}<br>подаёт знак`, 'Ответить можно одной кнопкой', '<button class="pill" data-scrollsig>Посмотреть</button>']
     : forMe ? ['Вас ждёт<br>вопрос', `${P} ${o.kind === 'say' ? 'хочет вам что-то сказать' : 'задал(а) вам вопрос'}`, '<button class="pill" data-gotalk>Ответить</button>']
+    : fresh ? ['Вы<br>договорились', esc(S.lastTalk.step), '<button class="pill" data-scrolllast>Посмотреть итог</button>']
     : t ? ['Идёт<br>разговор', `${esc(config.topics[t.topic])} · ступень ${t.stage} из 5`, '<button class="pill" data-gotalk>Продолжить</button>']
     : ['Как вы<br>сейчас?', 'Когда чуть остыли, начните с малого', ''];
   const streak = S.daily?.streak || 0;
@@ -299,7 +303,7 @@ function manualKeyNow() {
 function manualCard() {
   manualDraft ??= { ...(S.me.manual || {}) };
   return `<div class="card warm"><h1>Инструкция ко мне</h1>
-    <p class="muted">Заполните в спокойный день. Это <b>увидит ${esc(S.partner.name)}</b>, а в ссоре игра подскажет ${esc(S.partner.name)} одну подходящую строчку. Любой пункт можно пропустить.</p>
+    <p class="muted">Заполните в спокойный день. Это <b>увидит ${esc(S.partner.name)}</b>, а в ссоре ${esc(S.partner.name)} увидит одну подходящую строчку. Любой пункт можно пропустить.</p>
     ${config.manual.map((x) => `<label class="mlabel" for="m-${x.k}">${esc(x.q)}…</label>
       <textarea id="m-${x.k}" data-man="${x.k}" maxlength="300" style="min-height:60px" placeholder="${esc(x.hint)}">${esc(manualDraft[x.k] || '')}</textarea>`).join('')}
     <button id="saveManual" style="margin-top:10px">${manualFilled(S.me.manual) ? 'Обновить инструкцию' : 'Сохранить инструкцию'}</button>
@@ -309,7 +313,7 @@ function manualCard() {
 function partnerManualCard() {
   const m = S.partner?.manual || {};
   if (!manualFilled(m)) return `<div class="card"><p class="muted" style="margin:0">${esc(S.partner.name)} пока не написал(а) инструкцию к себе.</p></div>`;
-  return `<div class="card"><h2>Инструкция к ${esc(S.partner.name)}</h2>
+  return `<div class="card"><h2>${esc(S.partner.name)}: инструкция к себе</h2>
     ${config.manual.filter((x) => m[x.k]).map((x) => `<p style="margin:8px 0 0"><b>${esc(x.q)}:</b> ${esc(m[x.k])}</p>`).join('')}</div>`;
 }
 
@@ -380,11 +384,13 @@ function partnerMessageCard() {
 function replyCard() {
   const q = S.pendingReply;
   if (!q) return '';
+  // Разговор уже закончен: старый отклик не всплывает поверх итога.
+  if (S.lastTalk && !S.talk && q.answeredAt && q.answeredAt <= S.lastTalk.endedAt) return '';
   return `<div class="card warm">
     <p class="muted">${esc(S.partner.name)} ${q.kind === 'say' ? 'откликнулся(ась) на ваши слова' : 'ответил(а) на ваш вопрос'}:</p>
     <p class="muted" style="margin-bottom:4px">«${esc(q.text)}»</p>
     <div class="a">${esc(q.answer)}${q.voice ? voiceBtn(q) : ''}</div>
-    <h2 style="margin-top:14px">Скажите ${esc(S.partner.name)} пару слов</h2>
+    <h2 style="margin-top:14px">Пара слов в ответ</h2>
     <textarea id="reply" style="min-height:70px" maxlength="600" placeholder="Например: Спасибо, что сказал(а). Я не знал(а), что тебе так тяжело.">${esc(replyDraft)}</textarea>
     <div class="row" style="margin-top:8px"><button id="replySend">Отправить</button><button class="ghost" id="replySkip">Пропустить</button></div>
   </div>`;
@@ -501,8 +507,7 @@ function renderTonePick(first) {
     ${first ? '<div class="card hero"><div class="big"><img class="mark-l" src="brand/znak-round.svg" alt="" /><img class="mark-d" src="brand/znak-round-dark.svg" alt="" /></div><h1>Какие вопросы вам ближе?</h1><p class="muted">Партнёр увидит ваш выбор и сможет подстроиться. Поменять можно в любой момент.</p></div>' : ''}
     <div class="card">
       <h2>Мой тон</h2>
-      <div class="chips">${tones.map(([k, t]) => `<button class="chip ${S.me.tone === k ? 'on' : ''}" data-tone="${k}">${t.label}</button>`).join('')}</div>
-      <p class="muted">${tones.map(([, t]) => `${t.hint}`).join('<br>')}</p>
+      <div class="tonelist">${tones.map(([k, t]) => `<button class="toneopt ${S.me.tone === k ? 'on' : ''}" data-tone="${k}"><b>${t.label}</b><span>${esc(t.hint)}</span></button>`).join('')}</div>
     </div>
     ${first ? '' : `
     <div class="card">
@@ -544,7 +549,7 @@ function renderGame() {
   if (o && o.to === S.me.id) return renderAnswer(o);
   if (o && o.from === S.me.id) {
     $app.innerHTML = `
-      <div class="card hero"><div class="big">⏳</div><h1>Ждём ответ ${esc(S.partner.name)}</h1>
+      <div class="card hero"><div class="big">⏳</div><h1>${esc(S.partner.name)} ещё отвечает</h1>
         <p class="muted">Мы пришлём уведомление в Telegram, когда ответ придёт.</p></div>
       <div class="card">${o.kind === 'say' ? '<p class="muted">Вы сказали:</p>' : `<span class="badge">${toneLabel(o.tone)}</span><span class="badge">${srcBadge(o)}</span>`}
         <div class="question">${esc(o.text)}</div>${o.why ? `<p class="muted">Зачем: ${esc(o.why)}</p>` : ''}</div>
@@ -552,7 +557,7 @@ function renderGame() {
     return;
   }
   if (!S.pair.myTurn) {
-    $app.innerHTML = `${lastTalkCard()}${replyCard()}${talkBar()}${startTalkCard()}<div class="card hero"><div class="big"><img class="mark-l" src="brand/znak-round.svg" alt="" /><img class="mark-d" src="brand/znak-round-dark.svg" alt="" /></div><h1>Сейчас ход ${esc(S.partner.name)}</h1>
+    $app.innerHTML = `${lastTalkCard()}${replyCard()}${talkBar()}${startTalkCard()}<div class="card hero"><div class="big"><img class="mark-l" src="brand/znak-round.svg" alt="" /><img class="mark-d" src="brand/znak-round-dark.svg" alt="" /></div><h1>Сейчас ходит ${esc(S.partner.name)}</h1>
       <p class="muted">Скоро вам придёт вопрос.</p></div>${dailyHint()}${partnerMessageCard()}${messageHint()}${sideHint()}`;
     bindReply();
     return;
@@ -633,7 +638,7 @@ function renderCompose() {
     ${partnerMessageCard()}
     <div class="card">
       <h1>Ваш ход</h1>
-      <p class="muted">${m === 'say' ? `Скажите ${esc(S.partner.name)} что-то своё, без вопроса.` : `Задайте ${esc(S.partner.name)} один вопрос.`} ${m !== 'say' && S.partner.tone ? `${esc(S.partner.name)} предпочитает тон ${toneLabel(S.partner.tone)}.` : ''}</p>
+      <p class="muted">${m === 'say' ? `Скажите что-то своё, без вопроса. Это получит ${esc(S.partner.name)}.` : `Задайте один вопрос. Его получит ${esc(S.partner.name)}.`} ${m !== 'say' && S.partner.tone ? `${esc(S.partner.name)} предпочитает тон ${toneLabel(S.partner.tone)}.` : ''}</p>
       <div class="modes">
         <button data-mode="own" class="${m === 'own' ? 'on' : ''}">Свой</button>
         <button data-mode="say" class="${m === 'say' ? 'on' : ''}">Сказать</button>
@@ -661,7 +666,7 @@ function renderCompose() {
       ${S.talk ? `<p class="muted" style="margin-top:8px">Фразы-мостики, если спор разгорается:</p><div class="chips">${BRIDGES.map((t, i) => `<button class="chip" data-bridge="${i}">${esc(t)}</button>`).join('')}</div>` : ''}`}
       <textarea id="qtext" maxlength="1000" placeholder="Например: Мне важно знать заранее, если ты задерживаешься, потому что я жду тебя весь вечер.">${esc(compose.text)}</textarea>
       <p class="muted harsh" id="nvc" ${REPROACH.test(compose.text) ? '' : 'hidden'}>«Ты всегда», «ты опять» обычно звучат как упрёк. Попробуйте по четырём шагам: «Я вижу…» (что случилось, без оценки), «Я чувствую…», «Мне нужно…», «Прошу тебя…».</p>
-      <button id="send" style="margin-top:10px">Сказать ${esc(S.partner.name)}</button>`;
+      <button id="send" style="margin-top:10px">Отправить</button>`;
   } else if (m === 'library') {
     if (library.tone !== compose.tone) { loadLibrary(); pane.innerHTML = '<p class="muted">Загрузка…</p>'; }
     else pane.innerHTML = `<div class="qlist">${library.items.map((q, i) =>
@@ -762,9 +767,15 @@ function bindCompose() {
   };
 }
 
+// Градус в экране ответа: второй партнёр часто не видит карточку ступени.
+function answerTemp() {
+  if (!S.talk || S.talk.myTemp != null) return '';
+  return `<div class="card talk"><p style="margin:0 0 6px"><b>Насколько вам сейчас горячо?</b> <span class="muted">Видите только вы, это помогает подобрать вопросы.</span></p>${tempChips(null, 'settemp')}</div>`;
+}
+
 function renderAnswer(o) {
   if (o.kind === 'say') return renderHear(o);
-  $app.innerHTML = `
+  $app.innerHTML = `${answerTemp()}
     ${partnerMessageCard()}
     ${o.why ? `<div class="card warm"><p class="muted">${esc(o.fromName)} спрашивает, потому что:</p><div class="msgtext">${esc(o.why)}</div></div>` : ''}
     <div class="card">
@@ -858,16 +869,18 @@ async function playVoice(btn) {
 const voiceBtn = (q, who) => `<button class="ghost voice" data-voice="${q.id}" ${who ? `data-who="${who}"` : ''}>▶Послушать</button>`;
 
 function renderHear(o) {
-  $app.innerHTML = `
+  $app.innerHTML = `${answerTemp()}
     <div class="card warm">
       <p class="muted">${esc(o.fromName)} хочет вам сказать:</p>
       <div class="question">${esc(o.text)}</div>
     </div>
     <div class="card">
       <h2>Ваш отклик</h2>
+      ${o.mirror ? `<p class="muted">${esc(o.fromName)} пересказал(а), что услышал(а). Верно?</p>
+      <div class="row" style="margin-bottom:10px"><button id="mirrorYes">Да, верно</button><button class="ghost" id="mirrorNo">Не совсем…</button></div>` : ''}
       <textarea id="atext" placeholder="Ответьте своими словами, если хочется">${esc(answer.text)}</textarea>
       <button id="send" style="margin-top:10px">Ответить</button>
-      <button class="ghost" id="heard">Я тебя услышал(а)</button>
+      ${o.mirror ? '' : '<button class="ghost" id="heard">Я тебя услышал(а)</button>'}
     </div>`;
   const ta = document.getElementById('atext');
   ta.oninput = () => (answer.text = ta.value);
@@ -876,7 +889,12 @@ function renderHear(o) {
     catch (e) { toast(e.message); }
   };
   document.getElementById('send').onclick = () => { if (!answer.text.trim()) return toast('Напишите пару слов или нажмите «Я тебя услышал(а)»'); go(answer.text); };
-  document.getElementById('heard').onclick = () => go('');
+  const hb = document.getElementById('heard');
+  if (hb) hb.onclick = () => go('');
+  const yes = document.getElementById('mirrorYes');
+  if (yes) yes.onclick = () => go('Да, ты меня верно понял(а).');
+  const no = document.getElementById('mirrorNo');
+  if (no) no.onclick = () => { answer.text = 'Не совсем. Я имел(а) в виду, что '; render(); const t = document.getElementById('atext'); t.focus(); t.setSelectionRange(t.value.length, t.value.length); };
 }
 
 function renderSide() {
@@ -907,7 +925,7 @@ function renderSide() {
   mt.oninput = () => (msgDraft = mt.value);
   document.getElementById('saveMsg').onclick = async () => {
     await api('/api/profile', { message: msgDraft }); haptic('medium');
-    toast(msgDraft.trim() ? `Посыл отправлен ${S.partner.name}` : 'Посыл удалён'); refresh(true);
+    toast(msgDraft.trim() ? `Посыл отправлен. ${S.partner.name} его увидит` : 'Посыл удалён'); refresh(true);
   };
   $app.querySelectorAll('[data-man]').forEach((el) => (el.oninput = () => (manualDraft[el.dataset.man] = el.value)));
   document.getElementById('saveManual').onclick = async () => {
@@ -974,6 +992,8 @@ $app.addEventListener('click', async (e) => {
   const g = e.target.closest('[data-go]'); if (g) { tab = g.dataset.go; render(); return; }
   const vb = e.target.closest('[data-voice]'); if (vb) return playVoice(vb);
   if (e.target.closest('[data-gohome]')) { view = 'home'; sigForm = null; showSummary = false; window.scrollTo(0, 0); return render(); }
+  if (e.target.closest('[data-gosummary]')) { goTalk(); showSummary = true; window.scrollTo(0, 0); return render(); }
+  if (e.target.closest('[data-scrolllast]')) { document.querySelector('#homecards .lasttalk')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (e.target.closest('[data-gotalk]')) { goTalk(); window.scrollTo(0, 0); return render(); }
   if (e.target.closest('[data-gosign]')) { view = 'signal'; window.scrollTo(0, 0); return render(); }
   if (e.target.closest('[data-scrollsig]')) { document.querySelector('#homecards .signal.in')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
@@ -1149,7 +1169,7 @@ function renderSolo() {
     solo.msg ||= draftCalm();
     const harsh = REPROACH.test(solo.msg);
     body = `<h1>Спокойное сообщение</h1>
-      <p class="muted">Одно сообщение ${esc(S.partner.name)}: о себе, без упрёков. Поправьте, как вам ближе.</p>
+      <p class="muted">Одно сообщение о себе, без упрёков. Его получит ${esc(S.partner.name)}. Поправьте, как вам ближе.</p>
       <textarea id="solomsg" maxlength="1000">${esc(solo.msg)}</textarea>
       <p class="muted harsh" id="harsh" ${harsh ? '' : 'hidden'}>Некоторые слова могут прозвучать как упрёк («ты всегда», «из-за тебя»). Попробуйте сказать о себе: «мне», «я чувствую», «мне важно». Но решаете вы.</p>
       <div class="row" style="margin-top:10px"><button data-solosend>Отправить</button><button class="ghost" data-soloback>Назад</button></div>`;
@@ -1196,7 +1216,7 @@ async function onSignalClick(e) {
     else if ('stime' in d) sigForm.time = d.stime;
     else if ('ssend' in d) {
       await api('/api/signal', { kind: sigForm.kind, note: sigForm.note, time: sigForm.time });
-      haptic('medium'); toast(`Отправлено ${S.partner.name}`); sigForm = null; view = 'home'; return refresh(true);
+      haptic('medium'); toast(`Отправлено. ${S.partner.name} получит знак`); sigForm = null; view = 'home'; return refresh(true);
     } else if ('rpick' in d) {
       const [id, key] = d.rpick.split(':');
       const s = S.signals.pending.find((x) => x.id === id);
@@ -1236,7 +1256,7 @@ async function onSignalClick(e) {
       if ('gotalk' in d) goTalk();
       return refresh(true);
     }
-    else if (['feelword', 'selfsay', 'mirror', 'sorry'].some((k) => k in d) && (!S.pair.myTurn || S.open)) return toast(`Это можно сделать в свой ход. Сейчас ход ${S.partner.name}`);
+    else if (['feelword', 'selfsay', 'mirror', 'sorry'].some((k) => k in d) && (!S.pair.myTurn || S.open)) return toast(`Это можно сделать в свой ход. Сейчас ходит ${S.partner.name}`);
     else if ('feelword' in d) {
       const w = config.feelWords[d.feelword];
       if (compose.mode !== 'say' || compose.mirror) compose = freshCompose('say');
